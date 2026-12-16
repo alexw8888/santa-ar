@@ -9,15 +9,15 @@ export function setupSharing(viewer) {
   const status = document.querySelector('#shareStatus');
   const manual = help.textContent;
 
-  async function copyHashtags(automatic) {
+  async function copyTags(automatic) {
     try {
       await navigator.clipboard.writeText(tags.textContent);
       copy.textContent = 'Copied!';
-      status.textContent = 'Hashtags copied. Paste them into your Instagram caption.';
+      status.textContent = 'Tags copied. Paste them into your Instagram caption.';
     } catch {
-      copy.textContent = 'Copy hashtags';
+      copy.textContent = 'Copy tags';
       if (automatic) {
-        status.textContent = 'Automatic copying was blocked. Tap Copy hashtags to copy them manually.';
+        status.textContent = 'Automatic copying was blocked. Tap Copy tags to copy them manually.';
         return;
       }
       const range = document.createRange();
@@ -25,19 +25,19 @@ export function setupSharing(viewer) {
       const selection = window.getSelection();
       selection.removeAllRanges();
       selection.addRange(range);
-      status.textContent = 'Select the hashtags above and choose Copy.';
+      status.textContent = 'Select the tags above and choose Copy.';
     }
   }
 
-  copy.addEventListener('click', () => copyHashtags(false));
+  copy.addEventListener('click', () => copyTags(false));
 
   if (navigator.share && navigator.canShare) {
     choose.hidden = false;
-    help.textContent = 'Choose a saved AR photo or screenshot. Sharing will also copy the hashtags.';
+    help.textContent = 'Choose a saved AR photo or screenshot. Sharing will also copy the tags.';
   }
 
   choose.addEventListener('click', () => picker.click());
-  const instructions = 'Sharing copies the hashtags. Choose Instagram and paste them into your caption. If Instagram isn’t listed, open it directly.';
+  const instructions = 'Sharing copies the tags. Choose Instagram and paste them into your caption. If Instagram isn’t listed, open it directly.';
   picker.addEventListener('change', () => {
     const file = picker.files[0];
     status.textContent = '';
@@ -53,7 +53,7 @@ export function setupSharing(viewer) {
     status.textContent = '';
     help.textContent = instructions;
     // Start both calls during the tap. Waiting for the clipboard can block the share menu.
-    void copyHashtags(true);
+    void copyTags(true);
     try {
       await navigator.share({ files: [picker.files[0]] });
     } catch (error) {
