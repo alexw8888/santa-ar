@@ -9,12 +9,17 @@ export function setupSharing(viewer) {
   const status = document.querySelector('#shareStatus');
   const manual = help.textContent;
 
-  copy.addEventListener('click', async () => {
+  async function copyHashtags(automatic) {
     try {
       await navigator.clipboard.writeText(tags.textContent);
       copy.textContent = 'Copied!';
       status.textContent = 'Hashtags copied. Paste them into your Instagram caption.';
     } catch {
+      copy.textContent = 'Copy hashtags';
+      if (automatic) {
+        status.textContent = 'Automatic copying was blocked. Tap Copy hashtags to copy them manually.';
+        return;
+      }
       const range = document.createRange();
       range.selectNodeContents(tags);
       const selection = window.getSelection();
@@ -22,14 +27,17 @@ export function setupSharing(viewer) {
       selection.addRange(range);
       status.textContent = 'Select the hashtags above and choose Copy.';
     }
-  });
+  }
+
+  copy.addEventListener('click', () => copyHashtags(false));
 
   if (navigator.share && navigator.canShare) {
     choose.hidden = false;
-    help.textContent = 'Copy the hashtags, then choose a saved AR photo or screenshot.';
+    help.textContent = 'Choose a saved AR photo or screenshot. Sharing will also copy the hashtags.';
   }
 
   choose.addEventListener('click', () => picker.click());
+  const instructions = 'Sharing copies the hashtags. Choose Instagram and paste them into your caption. If Instagram isn’t listed, open it directly.';
   picker.addEventListener('change', () => {
     const file = picker.files[0];
     status.textContent = '';
@@ -37,16 +45,19 @@ export function setupSharing(viewer) {
     choose.textContent = share.hidden ? 'Choose AR photo' : 'Change photo';
     help.textContent = share.hidden
       ? 'This photo can’t be shared here. ' + manual
-      : 'Choose Instagram and paste the hashtags. If Instagram isn’t listed, open it and select your photo there.';
+      : instructions;
   });
 
   // A separate tap gives the share sheet fresh user activation after the file picker.
   share.addEventListener('click', async () => {
     status.textContent = '';
+    help.textContent = instructions;
+    // Start both calls during the tap. Waiting for the clipboard can block the share menu.
+    void copyHashtags(true);
     try {
       await navigator.share({ files: [picker.files[0]] });
     } catch (error) {
-      if (error.name !== 'AbortError') status.textContent = manual;
+      if (error.name !== 'AbortError') help.textContent = manual;
     }
   });
 
