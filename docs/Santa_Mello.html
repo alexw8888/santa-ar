@@ -43,7 +43,7 @@
     model-viewer {
       flex: 1;
       width: 100%;
-      min-height: 0;
+      min-height: 310px;
       --poster-color: transparent;
       --progress-bar-color: var(--accent);
     }
@@ -110,6 +110,7 @@
     model-viewer[ar-status="session-started"] .ar-prompt { display: block; }
     model-viewer[ar-tracking="tracking"] .ar-prompt { display: none; }
   </style>
+  <link rel="stylesheet" href="./share.css">
 </head>
 <body>
   <header>
@@ -151,8 +152,23 @@
     </div>
   </model-viewer>
 
+  <section class="share" aria-labelledby="shareTitle">
+    <h2 id="shareTitle">Share your Santa moment on Instagram</h2>
+    <p id="hashtags">#LandmarkOnRobson #LandmarkHolidayAR</p>
+    <div class="share-actions">
+      <button type="button" id="copyTags">Copy hashtags</button>
+      <input id="photo" type="file" accept="image/*" hidden>
+      <button type="button" id="choosePhoto" hidden>Choose AR photo</button>
+      <button type="button" id="sharePhoto" hidden>Share on Instagram</button>
+    </div>
+    <p id="shareHelp">Open Instagram, choose your saved photo and paste the hashtags into your caption.</p>
+    <p id="shareStatus" role="status"></p>
+  </section>
+
   <script type="module">
+    import { setupSharing } from './share.js';
     const mv = document.getElementById('santa05');
+    const trackAR = setupSharing(mv);
     const btn = document.getElementById('toggleAnim');
     const hint = document.getElementById('launchHint');
     const tapHint = 'If AR doesn’t open automatically, tap “View in your space”.';
@@ -213,6 +229,7 @@
       // Attempt once so returning from AR never opens it again in a loop.
       hint.textContent = tapHint;
       try {
+        trackAR();
         await mv.activateAR();
         return true;
       } catch (error) {

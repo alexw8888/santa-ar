@@ -19,6 +19,8 @@ const models = ['santa01', 'santa02', 'santa03', 'santa04', 'santa05', 'santa06'
 const files = [
   ...pages,
   'model-viewer.min.js',
+  'share.js',
+  'share.css',
   'model-viewer-LICENSE',
   ...models.flatMap((model) => [
     `${model}.glb`,

@@ -1,0 +1,75 @@
+export function setupSharing(viewer) {
+  const panel = document.querySelector('.share');
+  const tags = document.querySelector('#hashtags');
+  const copy = document.querySelector('#copyTags');
+  const picker = document.querySelector('#photo');
+  const choose = document.querySelector('#choosePhoto');
+  const share = document.querySelector('#sharePhoto');
+  const help = document.querySelector('#shareHelp');
+  const status = document.querySelector('#shareStatus');
+  const manual = help.textContent;
+
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(tags.textContent);
+      copy.textContent = 'Copied!';
+      status.textContent = 'Hashtags copied. Paste them into your Instagram caption.';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(tags);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      status.textContent = 'Select the hashtags above and choose Copy.';
+    }
+  });
+
+  if (navigator.share && navigator.canShare) {
+    choose.hidden = false;
+    help.textContent = 'Copy the hashtags, then choose a saved AR photo or screenshot.';
+  }
+
+  choose.addEventListener('click', () => picker.click());
+  picker.addEventListener('change', () => {
+    const file = picker.files[0];
+    status.textContent = '';
+    share.hidden = !file || !file.type.startsWith('image/') || !navigator.canShare({ files: [file] });
+    choose.textContent = share.hidden ? 'Choose AR photo' : 'Change photo';
+    help.textContent = share.hidden
+      ? 'This photo can’t be shared here. ' + manual
+      : 'Choose Instagram and paste the hashtags. If Instagram isn’t listed, open it and select your photo there.';
+  });
+
+  // A separate tap gives the share sheet fresh user activation after the file picker.
+  share.addEventListener('click', async () => {
+    status.textContent = '';
+    try {
+      await navigator.share({ files: [picker.files[0]] });
+    } catch (error) {
+      if (error.name !== 'AbortError') status.textContent = manual;
+    }
+  });
+
+  // Native viewers can hide or blur the page. WebXR reports its own session state.
+  let pending = false;
+  function trackAR() {
+    pending = true;
+  }
+  function returned() {
+    if (!pending || document.hidden) return;
+    pending = false;
+    panel.classList.add('returned');
+    panel.querySelector('h2').textContent = 'Ready to share on Instagram?';
+    panel.scrollIntoView({ block: 'nearest' });
+  }
+  viewer.querySelector('.ar-button').addEventListener('click', trackAR, true);
+  viewer.addEventListener('ar-status', ({ detail: { status } }) => {
+    if (status === 'session-started') trackAR();
+    if (status === 'failed') pending = false;
+    if (status === 'not-presenting') returned();
+  });
+  document.addEventListener('visibilitychange', returned);
+  window.addEventListener('focus', returned);
+  window.addEventListener('pageshow', event => { if (event.persisted) returned(); });
+  return trackAR;
+}
